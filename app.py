@@ -1,0 +1,64 @@
+import streamlit as st
+import os
+from PIL import Image
+import speech_recognition as sr
+import tempfile
+# Title
+st.title("🔊 Audio to Sign Language Translator")
+
+st.write("Speak using your microphone and see sign language output.")
+
+# Record audio
+audio_bytes = st.audio_input("🎤 Speak now")
+
+# Function: Speech to Text
+def speech_to_text(audio_file):
+    recognizer = sr.Recognizer()
+
+    with sr.AudioFile(audio_file) as source:
+        audio = recognizer.record(source)
+
+    try:
+        text = recognizer.recognize_google(audio)
+        return text
+    except:
+        return "Could not understand audio"
+
+# When audio is given
+if audio_bytes:
+    st.audio(audio_bytes)
+
+    # Save temp file
+    with tempfile.NamedTemporaryFile(delete=False, suffix=".wav") as f:
+        f.write(audio_bytes.getvalue())
+        temp_audio_path = f.name
+
+    # Convert to text
+    text = speech_to_text(temp_audio_path)
+
+    st.subheader("📝 Recognized Text:")
+    st.write(text)
+
+    # Show images
+    if text and text != "Could not understand audio":
+        st.subheader("🤟 Sign Language Output:")
+
+        BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+        # filter letters only
+        chars = [c for c in text.lower() if c.isalpha()]
+
+        row_size = 5  # number of images per row
+
+        for i in range(0, len(chars), row_size):
+            row_chars = chars[i:i+row_size]
+            cols = st.columns(len(row_chars))
+
+            for j, char in enumerate(row_chars):
+                img_path = os.path.join(BASE_DIR, "sign", f"{char}.jpg")
+
+                if os.path.exists(img_path):
+                    image = Image.open(img_path)
+                    cols[j].image(image, width=120, caption=char.upper())
+                else:
+                    cols[j].error(f"{char} ❌")
